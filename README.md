@@ -1,74 +1,66 @@
+[![CI](https://github.com/awahbah/ops-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/awahbah/ops-dashboard/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ed.svg)](https://docs.docker.com/compose/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 # Ops Dashboard
 
-Internal operations dashboard that aggregates data from cloud billing, identity (Entra ID), and endpoint management (Jamf/Intune) systems into a single pane of glass. Built for IT and platform engineering teams who need real-time visibility without switching between a dozen consoles.
+A FastAPI + React template for an IT operations dashboard that aggregates data from cloud billing, identity management, and endpoint management systems into a single view. Designed for IT and platform engineering teams who manage multiple tooling surfaces and want a unified API layer in front of them.
 
-## Screenshots
+## What runs immediately vs. what needs wiring
 
-> _Screenshots go here once the UI is finalized._
+**Runs immediately (no credentials needed):**
+
+- `docker compose up --build` starts both services and serves the full UI on port 3000
+- All 8 API endpoints respond with structured mock data
+- The FastAPI `/docs` (Swagger UI) and `/redoc` pages are live and reflect the real schema
+
+**Requires implementation before production use:**
+
+- Each router contains commented stubs showing exactly where to add live API calls (GCP Billing API, AWS Cost Explorer, Jamf Pro API, Microsoft Graph). The mock data stays in place until you replace those stubs.
+- The Entra ID JWT middleware validates the presence of a Bearer token but does not yet verify the signature (stub in `auth.py` documents the JWKS fetch + `python-jose` decode steps). Authentication is bypassed when `AZURE_TENANT_ID` is unset, which is the default for local development.
 
 ## Architecture
 
 ```mermaid
 graph LR
-    subgraph Frontend
-        A[React 18 + TypeScript] -->|Vite dev / nginx prod| B[Reverse Proxy]
+    subgraph fe["Frontend · React 18 + TypeScript · Vite / nginx"]
+        pages["Dashboard · Cloud Costs · Fleet Status"]
+        client["api/client.ts — fetch wrapper with Bearer token header"]
     end
 
-    subgraph Backend
-        B -->|/api/*| C[FastAPI]
-        C --> D[Cloud Costs Router]
-        C --> E[Fleet Status Router]
-        C --> F[Identity Router]
+    subgraph be["Backend · FastAPI · Python 3.12"]
+        mw["EntraID JWT Middleware"]
+        costs["/api/costs — cloud billing router"]
+        fleet["/api/fleet — endpoint management router"]
+        id["/api/identity — identity / IAM router"]
+        health["/health — liveness probe"]
     end
 
-    subgraph Data Sources
-        D -->|httpx| G[GCP Billing API]
-        D -->|httpx| H[AWS Cost Explorer]
-        E -->|httpx| I[Jamf Pro API]
-        E -->|httpx| J[Intune Graph API]
-        F -->|httpx| K[Entra ID Graph API]
-    end
-
-    subgraph Auth
-        C --> L[Entra ID JWT Validation]
-    end
+    fe -->|"HTTP + Bearer token"| mw
+    mw --> costs & fleet & id & health
 ```
 
-## Features
-
-- **Cloud Cost Summary** -- Monthly spend by service, 6-month trends, optimization recommendations
-- **Fleet Status** -- Device counts by OS, compliance rates, non-compliant device drill-down
-- **Identity Overview** -- User counts, MFA adoption, stale account detection, risky sign-in events
-- **Entra ID SSO** -- Authentication via corporate identity provider (OIDC/JWT)
-- **Dockerized** -- Single `docker compose up` to run the full stack
+The three routers map to three distinct operational domains. Each is a separate FastAPI `APIRouter` with its own prefix and tag, making it straightforward to add authentication middleware or rate limiting per domain without touching the others.
 
 ## Quick Start
 
 ```bash
-# Clone and configure
-git clone <repo-url> && cd ops-dashboard
+git clone https://github.com/awahbah/ops-dashboard && cd ops-dashboard
 cp .env.example .env
-# Edit .env with your credentials
-
-# Run
 docker compose up --build
-
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8000/docs
 ```
 
-### Local Development (without Docker)
+- Frontend: [http://localhost:3000](http://localhost:3000)
+- Backend API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+### Local development (without Docker)
 
 **Backend:**
 
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
@@ -78,28 +70,31 @@ uvicorn app.main:app --reload --port 8000
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev   # http://localhost:5173
 ```
 
-## API Documentation
+## API Reference
 
-Once the backend is running, interactive API docs are available at:
+| Endpoint                         | Description                                      |
+| -------------------------------- | ------------------------------------------------ |
+| `GET /health`                    | Liveness probe                                   |
+| `GET /api/costs/summary`         | Monthly spend by service and provider            |
+| `GET /api/costs/trends`          | Six-month spend trend                            |
+| `GET /api/costs/recommendations` | Cost optimization recommendations                |
+| `GET /api/fleet/summary`         | Device counts by OS and compliance rate          |
+| `GET /api/fleet/noncompliant`    | Non-compliant device list with issue details     |
+| `GET /api/identity/summary`      | User counts, MFA adoption, stale account metrics |
+| `GET /api/identity/risk-events`  | Recent risky sign-in events                      |
 
-- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+## Running Tests
 
-### Key Endpoints
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python3 -m pytest tests/ -v
+```
 
-| Endpoint                         | Description                               |
-| -------------------------------- | ----------------------------------------- |
-| `GET /api/costs/summary`         | Monthly cloud spend by service            |
-| `GET /api/costs/trends`          | 6-month spend trend data                  |
-| `GET /api/costs/recommendations` | Cost optimization recommendations         |
-| `GET /api/fleet/summary`         | Device counts and compliance rate         |
-| `GET /api/fleet/noncompliant`    | Non-compliant device list                 |
-| `GET /api/identity/summary`      | User counts, MFA adoption, stale accounts |
-| `GET /api/identity/risk-events`  | Recent risky sign-in events               |
-| `GET /health`                    | Backend health check                      |
+17 tests cover the full API surface: response shape, field presence, numeric invariants (e.g., provider spend sums to total, device OS breakdown sums to fleet total, risk event count matches the events array length). CI runs these on every push alongside a TypeScript build check.
 
 ## Project Structure
 
@@ -107,33 +102,45 @@ Once the backend is running, interactive API docs are available at:
 ops-dashboard/
   backend/
     app/
-      main.py              # FastAPI application entry point
-      config.py            # Pydantic settings (env vars)
-      auth.py              # Entra ID JWT validation middleware
+      main.py              # FastAPI app — CORS + auth middleware + routers
+      config.py            # Pydantic-settings — all config from env vars
+      auth.py              # EntraID JWT middleware (stub, documents prod impl)
       routers/
-        cloud_costs.py     # Cloud billing endpoints
-        fleet_status.py    # Endpoint management endpoints
-        identity.py        # Identity/access management endpoints
+        cloud_costs.py     # /api/costs — billing endpoints
+        fleet_status.py    # /api/fleet — device management endpoints
+        identity.py        # /api/identity — IAM/access endpoints
+    tests/
+      test_routers.py      # 17 pytest tests
     requirements.txt
-    Dockerfile
+    requirements-dev.txt
+    Dockerfile             # Multi-stage build, non-root user
   frontend/
     src/
-      App.tsx              # React app with routing
-      api/client.ts        # API client with auth header injection
+      App.tsx              # Client-side routing
+      api/client.ts        # Typed fetch wrapper with auth header injection
       pages/
-        Dashboard.tsx      # Summary dashboard
-        CloudCosts.tsx     # Cost detail view
-        FleetStatus.tsx    # Fleet compliance view
+        Dashboard.tsx      # Overview KPIs — parallel fetches to all three domains
+        CloudCosts.tsx     # Cost breakdown table + recommendation list
+        FleetStatus.tsx    # OS breakdown table + non-compliant device list
       components/
-        Layout.tsx         # Sidebar navigation layout
-        SummaryCard.tsx    # Reusable metric card
-    package.json
-    tsconfig.json
-    Dockerfile
-    index.html
-  docker-compose.yml
+        Layout.tsx         # Sidebar nav shell
+        SummaryCard.tsx    # Reusable metric card (typed props)
+    Dockerfile             # Node build → nginx:alpine with SPA routing config
+  docker-compose.yml       # Backend health check gates frontend startup
   .env.example
 ```
+
+## Design Notes
+
+**Config via pydantic-settings.** `config.py` declares all environment variables with types and defaults. A missing required value raises a clear error at startup rather than silently failing at the first request that needs it.
+
+**Auth middleware is path-aware.** `/health`, `/docs`, `/redoc`, and `/openapi.json` are exempt from authentication so the service remains observable and self-documenting without credentials. All `/api/*` routes require a token (or bypass in debug mode).
+
+**Docker: backend health check gates frontend.** The `docker-compose.yml` sets `depends_on: backend: condition: service_healthy`, so the frontend container does not start until the backend passes its `/health` probe. Avoids the race condition where the React app loads before the API is ready.
+
+**TypeScript interfaces per page.** Each React page defines its own `interface` types matching the API response shape. This makes the API contract explicit and catches shape mismatches at build time rather than at runtime.
+
+**Multi-stage Docker builds.** The backend Dockerfile builds into a minimal `python:3.12-slim` image with a non-root `appuser`. The frontend builds in `node:20-alpine` and serves from `nginx:1.27-alpine` with a custom SPA routing config that handles client-side navigation and proxies `/api/` to the backend.
 
 ## License
 

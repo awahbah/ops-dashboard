@@ -40,11 +40,11 @@ async def identity_summary() -> dict:
 async def risk_events() -> dict:
     """Recent risky sign-in events from Entra ID Identity Protection."""
     return {
-        "total_events_7d": 14,
+        "total_events_7d": 4,
         "events": [
             {
                 "id": "risk-001",
-                "user": "bwilson@tillster.com",
+                "user": "bwilson@contoso.com",
                 "risk_level": "high",
                 "risk_detail": "Impossible travel — sign-in from Chicago then London within 20 minutes",
                 "ip_address": "185.220.101.42",
@@ -55,7 +55,7 @@ async def risk_events() -> dict:
             },
             {
                 "id": "risk-002",
-                "user": "lnguyen@tillster.com",
+                "user": "lnguyen@contoso.com",
                 "risk_level": "medium",
                 "risk_detail": "Sign-in from anonymizer IP (known Tor exit node)",
                 "ip_address": "198.98.56.78",
@@ -66,7 +66,7 @@ async def risk_events() -> dict:
             },
             {
                 "id": "risk-003",
-                "user": "dpark@tillster.com",
+                "user": "dpark@contoso.com",
                 "risk_level": "medium",
                 "risk_detail": "Password spray attack detected — multiple failed attempts",
                 "ip_address": "45.33.32.156",
@@ -77,7 +77,7 @@ async def risk_events() -> dict:
             },
             {
                 "id": "risk-004",
-                "user": "svc-deploy@tillster.com",
+                "user": "svc-deploy@contoso.com",
                 "risk_level": "low",
                 "risk_detail": "Service principal sign-in from unfamiliar IP range",
                 "ip_address": "34.120.44.12",

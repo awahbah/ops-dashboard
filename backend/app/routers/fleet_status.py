@@ -62,7 +62,7 @@ async def noncompliant_devices() -> dict:
             {
                 "device_name": "MBP-JSMITH-2024",
                 "os": "macOS 14.2",
-                "user": "jsmith@tillster.com",
+                "user": "jsmith@contoso.com",
                 "managed_by": "Jamf Pro",
                 "issues": [
                     "OS update overdue (14.7.4 available)",
@@ -73,7 +73,7 @@ async def noncompliant_devices() -> dict:
             {
                 "device_name": "WIN-AJONES-DT01",
                 "os": "Windows 11 23H2",
-                "user": "ajones@tillster.com",
+                "user": "ajones@contoso.com",
                 "managed_by": "Intune",
                 "issues": [
                     "BitLocker not enabled",
@@ -84,7 +84,7 @@ async def noncompliant_devices() -> dict:
             {
                 "device_name": "MBP-KLEE-2023",
                 "os": "macOS 13.6",
-                "user": "klee@tillster.com",
+                "user": "klee@contoso.com",
                 "managed_by": "Jamf Pro",
                 "issues": ["OS two major versions behind (15.3.2 available)"],
                 "last_check_in": "2026-03-24T18:40:00Z",
@@ -100,7 +100,7 @@ async def noncompliant_devices() -> dict:
             {
                 "device_name": "WIN-MGARCIA-LT02",
                 "os": "Windows 10 22H2",
-                "user": "mgarcia@tillster.com",
+                "user": "mgarcia@contoso.com",
                 "managed_by": "Intune",
                 "issues": [
                     "OS end-of-support (Windows 10)",
